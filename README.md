@@ -1,8 +1,26 @@
 # ADB Toolkit
 
+![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-site_en_direct-F38020?logo=cloudflare&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
+![Dépendances](https://img.shields.io/badge/dépendances-bibliothèque_standard_aucune-2ea44f)
+
 Petit menu interactif en Python pour utiliser Android Debug Bridge (ADB) sans
 retenir toutes ses commandes. Il permet de gérer les appareils connectés en USB
 ou en Wi-Fi, les fichiers, les APK et quelques sauvegardes courantes.
+
+**Site en ligne (Cloudflare, en direct)** : https://adb-toolkit.pages.dev/
+
+## En un coup d'œil
+
+| Fonction | Ce que tu peux faire |
+|---|---|
+| Appareil | Connecter un appareil en Wi-Fi (`IP:PORT`), lister les appareils, choisir l'appareil actif, ouvrir un shell Android, afficher modèle/marque/Android/SDK/correctif de sécurité et l'espace disque, redémarrer le serveur ADB ou déconnecter le Wi-Fi |
+| Fichiers et applications | Installer un APK ou tous les APK d'un dossier, envoyer (`push`) et récupérer (`pull`) fichiers et dossiers |
+| Sauvegardes | Copier vers l'ordinateur le contenu de `DCIM`, `Download` ou `WhatsApp` |
+| Préférences | Mémoriser les dossiers d'APK et de sauvegarde entre les lancements |
+
+Plusieurs appareils peuvent être détectés : le toolkit demande lequel utiliser
+quand aucun appareil actif n'a été choisi. Le choix reste valable pendant la session.
 
 ## Prérequis
 
@@ -11,7 +29,8 @@ ou en Wi-Fi, les fichiers, les APK et quelques sauvegardes courantes.
 - La commande `adb` doit être accessible depuis le `PATH`
 - Le débogage USB doit être activé et l'appareil autorisé sur le téléphone
 
-Aucune dépendance Python supplémentaire n'est nécessaire.
+Aucune dépendance Python supplémentaire n'est nécessaire : le script n'utilise
+que la bibliothèque standard.
 
 ## Installation et démarrage
 
@@ -42,44 +61,12 @@ affichages du menu :
 python adb_toolkit.py --no-clear
 ```
 
-## Fonctionnalités
-
-### Appareil
-
-- Connecter un appareil ADB par Wi-Fi à partir d'une adresse `IP:PORT`
-- Lister les appareils détectés, y compris ceux qui ne sont pas encore prêts
-- Choisir un appareil actif pour les actions suivantes
-- Ouvrir un shell Android interactif (`exit` pour revenir au menu)
-- Afficher le modèle, le fabricant, la version Android, le niveau SDK et le
-  correctif de sécurité
-- Afficher l'espace disque Android
-- Redémarrer le serveur ADB ou déconnecter les appareils connectés en Wi-Fi
-
-Pour plusieurs appareils, le toolkit demande lequel utiliser lorsqu'aucun
-appareil actif n'a été choisi. Le choix actif reste valable pendant la session
-du programme.
-
-### Fichiers et applications
-
-- Installer un fichier `.apk` existant
-- Installer tous les `.apk` présents dans un dossier (sans parcourir ses
-  sous-dossiers)
-- Envoyer un fichier ou un dossier vers Android (`push`)
-- Récupérer un fichier ou un dossier depuis Android (`pull`)
-- Copier vers l'ordinateur le contenu de `DCIM`, `Download` ou `WhatsApp`
-
-L'installation des APK utilise les options ADB `-r` et `-g` : elle réinstalle
-l'application en conservant ses données si possible et demande l'octroi des
-permissions d'exécution. N'installez que des APK auxquels vous faites
-confiance.
-
 ## Connexion Wi-Fi
 
-Choisissez l'option **Connecter un appareil Wi-Fi** et saisissez l'adresse
-`IP:PORT` de l'appareil. Le téléphone et l'ordinateur doivent pouvoir
-communiquer sur le réseau, et le débogage sans fil doit être configuré pour
-accepter la connexion ADB. La procédure de configuration et le port dépendent
-de la version Android et de l'appareil.
+Choisissez l'option « Connecter un appareil Wi-Fi » et saisissez une adresse
+`IP:PORT`. Le téléphone et l'ordinateur doivent pouvoir communiquer sur le
+réseau, et le débogage sans fil doit être configuré pour accepter la connexion
+ADB. La procédure dépend de la version Android et de l'appareil.
 
 ## Configuration mémorisée
 
@@ -97,7 +84,7 @@ premier enregistrement.
 - **ADB est introuvable** : installez Android Platform-Tools, puis ajoutez le
   dossier contenant `adb` au `PATH`. Fermez et rouvrez le terminal.
 - **Aucun appareil autorisé** : vérifiez le câble ou le réseau, activez le
-  débogage sur le téléphone et acceptez la demande d'autorisation affichée.
+  débogage USB et acceptez la demande d'autorisation affichée.
 - **Connexion Wi-Fi refusée** : vérifiez l'adresse et le port ADB ainsi que la
   configuration du débogage sans fil.
 - **Échec de transfert ou de sauvegarde** : vérifiez le chemin saisi, l'espace
@@ -110,3 +97,17 @@ premier enregistrement.
 - Les commandes ADB sont exécutées sans passer par un shell système.
 - Les chemins locaux copiés depuis l'Explorateur Windows peuvent être saisis
   avec leurs guillemets.
+- L'installation des APK utilise les options ADB `-r` et `-g` : elle réinstalle
+  l'application en conservant ses données si possible et demande l'octroi des
+  permissions d'exécution. N'installez que des APK en lesquels vous avez confiance.
+
+## Structure
+
+```text
+.
+├── adb_toolkit.py          # le script complet (menu, commandes ADB, configuration)
+└── site/                   # page de présentation, publiée en direct sur Cloudflare Pages
+    ├── index.html
+    ├── style.css
+    └── _headers            # en-têtes de sécurité Cloudflare Pages
+```

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ADB Toolkit — Android Debug Bridge sans retenir les commandes</title>
+  <meta name="description" content="ADB Toolkit : menu interactif Python pour gérer un appareil Android via ADB — connexion Wi-Fi, fichiers, APK et sauvegardes. Aucune dépendance.">
+  <meta name="theme-color" content="#071512">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="ADB Toolkit — Android Debug Bridge sans retenir les commandes">
+  <meta property="og:description" content="Menu interactif Python pour gérer un appareil Android via ADB : Wi-Fi, fichiers, APK et sauvegardes.">
+  <meta property="og:url" content="https://adb-toolkit.pages.dev/">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23071512'/%3E%3Crect x='14' y='20' width='36' height='6' rx='3' fill='%233ddc84'/%3E%3Crect x='14' y='32' width='26' height='6' rx='3' fill='%23e8f5ee'/%3E%3Crect x='14' y='44' width='31' height='6' rx='3' fill='%233ddc84' opacity='.55'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">&gt;_</span> ADB&nbsp;Toolkit</a>
+      <nav aria-label="Sections">
+        <a href="#fonctions">Fonctions</a>
+        <a href="#installation">Installation</a>
+        <a class="nav-code" href="https://github.com/BEGY02300/adb-toolkit">Code sur GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Android Debug Bridge · Python · v2.1.0</p>
+        <h1>ADB sans retenir les commandes.</h1>
+        <p class="lead">Un menu interactif pour gérer ton appareil Android connecté en USB ou en Wi-Fi : appareils, fichiers, APK et sauvegardes, sans taper les longues commandes <code>adb</code> à la main.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://raw.githubusercontent.com/BEGY02300/adb-toolkit/main/adb_toolkit.py">Télécharger le script</a>
+          <a class="btn" href="https://github.com/BEGY02300/adb-toolkit">Voir le code source</a>
+        </div>
+        <p class="hero-note">Un seul fichier Python, bibliothèque standard uniquement — aucun paquet à installer.</p>
+      </div>
+
+      <div class="terminal" role="img" aria-label="Aperçu du menu principal d'ADB Toolkit : groupe Appareil avec connexion Wi-Fi, liste des appareils, shell et informations ; groupe Fichiers et applications avec installation d'APK, envoi et récupération de fichiers.">
+        <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span><code>python adb_toolkit.py</code></div>
+        <div class="terminal-body" aria-hidden="true">
+          <p class="t-group">APPAREIL</p>
+          <p><b> 1</b>  Connecter un appareil Wi-Fi (IP:PORT)</p>
+          <p><b> 2</b>  Lister les appareils ADB</p>
+          <p><b> 3</b>  Ouvrir un shell Android</p>
+          <p><b> 4</b>  Afficher les informations de l'appareil</p>
+          <p class="t-group">FICHIERS ET APPLICATIONS</p>
+          <p><b> 5</b>  Installer un APK</p>
+          <p><b> 6</b>  Installer tous les APK d'un dossier</p>
+          <p><b> 7</b>  Envoyer un fichier/dossier vers Android (push)</p>
+          <p><b> 8</b>  Récupérer un fichier/dossier depuis Android (pull)</p>
+          <p><b> 9</b>  Sauvegarder DCIM, téléchargements ou WhatsApp</p>
+          <p class="t-cursor">Ton choix : <span class="cursor"></span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="fonctions" aria-labelledby="fonctions-titre">
+      <h2 id="fonctions-titre">Fonctions<span class="dot">.</span></h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Appareil</h3>
+          <ul>
+            <li>Connexion Wi-Fi par adresse <code>IP:PORT</code></li>
+            <li>Liste des appareils USB et Wi-Fi, choix de l'appareil actif</li>
+            <li>Shell Android interactif</li>
+            <li>Modèle, version Android, SDK, correctif de sécurité, espace disque</li>
+            <li>Redémarrage du serveur ADB et déconnexion Wi-Fi</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Fichiers et APK</h3>
+          <ul>
+            <li>Installer un APK seul ou tout un dossier (options <code>-r -g</code>)</li>
+            <li>Envoyer un fichier ou un dossier vers Android (<code>push</code>)</li>
+            <li>Récupérer un fichier ou un dossier (<code>pull</code>)</li>
+            <li>Les commandes sont lancées sans passer par un shell système</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Sauvegardes et préférences</h3>
+          <ul>
+            <li>Copie de <code>DCIM</code>, <code>Download</code> ou <code>WhatsApp</code> vers l'ordinateur</li>
+            <li>Dossiers utilisés mémorisés entre les lancements</li>
+            <li>Configuration rangée hors du dossier du script (<code>%APPDATA%\ADBToolkit</code> sous Windows)</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="installation" aria-labelledby="installation-titre">
+      <h2 id="installation-titre">Installation<span class="dot">.</span></h2>
+      <div class="steps">
+        <div>
+          <h3>Prérequis</h3>
+          <ul>
+            <li>Python 3.9 ou plus récent</li>
+            <li><a href="https://developer.android.com/tools/releases/platform-tools">Android SDK Platform-Tools</a>, avec <code>adb</code> dans le <code>PATH</code></li>
+            <li>Débogage USB activé sur le téléphone et appareil autorisé</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Démarrage</h3>
+          <pre><code>git clone https://github.com/BEGY02300/adb-toolkit.git
+cd adb-toolkit
+python adb_toolkit.py</code></pre>
+          <p>Sous Windows, <code>py adb_toolkit.py</code> fonctionne aussi si <code>python</code> n'est pas reconnu. Options : <code>--help</code>, <code>--version</code> et <code>--no-clear</code> pour ne pas effacer le terminal entre les affichages.</p>
+        </div>
+      </div>
+
+      <h3 class="sub">Dépannage express</h3>
+      <details>
+        <summary>« ADB est introuvable »</summary>
+        <p>Installe les Platform-Tools, ajoute leur dossier au <code>PATH</code>, puis ferme et rouvre le terminal.</p>
+      </details>
+      <details>
+        <summary>Aucun appareil autorisé</summary>
+        <p>Branche le câble ou vérifie le Wi-Fi, active le débogage USB et accepte la demande affichée sur le téléphone.</p>
+      </details>
+      <details>
+        <summary>Connexion Wi-Fi refusée</summary>
+        <p>Le téléphone et l'ordinateur doivent pouvoir se joindre sur le réseau, et le débogage sans fil doit être configuré pour la version d'Android concernée.</p>
+      </details>
+    </section>
+
+    <footer class="footer">
+      <span>ADB Toolkit · v2.1.0 · Python, bibliothèque standard uniquement</span>
+      <span><a href="https://github.com/BEGY02300/adb-toolkit">Code sur GitHub</a></span>
+    </footer>
+  </main>
+</body>
+</html>

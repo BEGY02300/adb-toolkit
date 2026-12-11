@@ -9,6 +9,13 @@ téléphone, puis lancez ``python adb_toolkit.py``. Aucun paquet Python ni aucun
 fichier n'est requis à côté de ce script. Les préférences optionnelles sont
 rangées dans %APPDATA%\\ADBToolkit, en dehors de ce dossier.
 
+Liens automatiques (menu 15 et 16) : collez un lien direct vers un APK, ou un
+lien de dépôt GitHub (https://github.com/proprietaire/projet) : le script
+retrouve tout seul l'APK de la dernière version, le télécharge (avec barre de
+progression), vérifie qu'il s'agit bien d'un APK, puis propose de l'installer.
+Le catalogue (menu 16) mémorise vos liens favoris pour les retélécharger en un
+choix. Seul le module standard ``urllib`` est utilisé : pas de dépendance.
+
 Options : ``python adb_toolkit.py --help`` ou ``--no-clear``.
 """
 
@@ -21,18 +28,27 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Any, Iterable, Optional
 
 APP_NAME = "ADB Toolkit"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 CONFIG_PATH = Path(os.environ.get("APPDATA") or Path.home() / ".config") / "ADBToolkit" / "config.json"
 BACKUP_SOURCES = {
     "1": ("Photos et vidéos (DCIM)", "/sdcard/DCIM/"),
     "2": ("Téléchargements", "/sdcard/Download/"),
     "3": ("WhatsApp", "/sdcard/WhatsApp/"),
 }
+# Liens fournis d'office dans le catalogue (vos propres liens s'ajoutent par-dessus).
+DEFAULT_LINKS = {
+    "F-Droid": "https://f-droid.org/F-Droid.apk",
+}
+USER_AGENT = "ADBToolkit/2.2 (+python-urllib)"
+DEFAULT_DOWNLOAD_DIR = "Telechargements_APK"
 
 
 @dataclass
@@ -61,7 +77,7 @@ def clean_path(value: str) -> Path:
     return Path(value.strip().strip('"').strip("'"))
 
 
-def load_config() -> dict[str, str]:
+def load_config() -> dict[str, Any]:
     try:
         with CONFIG_PATH.open("r", encoding="utf-8") as file:
             data = json.load(file)
@@ -73,7 +89,7 @@ def load_config() -> dict[str, str]:
         return {}
 
 
-def save_config(config: dict[str, str]) -> bool:
+def save_config(config: dict[str, Any]) -> bool:
     """Store preferences outside this one-file project."""
     try:
         CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -237,7 +253,21 @@ def install_apk(selected: Optional[str]) -> None:
     show_result(adb(["install", "-r", "-g", str(apk)], serial, timeout=600), f"{apk.name} a été installé.")
 
 
-def install_folder(selected: Optional[str], config: dict[str, str]) -> None:
+def install_many(serial: str, apks: list[Path]) -> int:
+    """Install several APKs and return the number of failures."""
+    failures = 0
+    for index, apk in enumerate(apks, 1):
+        print(f"[{index}/{len(apks)}] {apk.name}")
+        result = adb(["install", "-r", "-g", str(apk)], serial, timeout=600)
+        if result.ok:
+            say("Installé.", "ok")
+        else:
+            failures += 1
+            say(result.output or "Échec de l'installation.", "error")
+    return failures
+
+
+def install_folder(selected: Optional[str], config: dict[str, Any]) -> None:
     serial = choose_device(selected)
     if not serial:
         return
@@ -250,15 +280,7 @@ def install_folder(selected: Optional[str], config: dict[str, str]) -> None:
         return
     config["apk_dir"] = str(folder)
     save_config(config)
-    failures = 0
-    for index, apk in enumerate(apks, 1):
-        print(f"[{index}/{len(apks)}] {apk.name}")
-        result = adb(["install", "-r", "-g", str(apk)], serial, timeout=600)
-        if result.ok:
-            say("Installé.", "ok")
-        else:
-            failures += 1
-            say(result.output or "Échec de l'installation.", "error")
+    failures = install_many(serial, apks)
     say("Installation terminée." if not failures else f"Terminé avec {failures} échec(s).", "ok" if not failures else "warn")
 
 
@@ -289,7 +311,7 @@ def pull_file(selected: Optional[str]) -> None:
         show_result(adb(["pull", remote, str(destination)], serial, timeout=1800), "Récupération terminée.")
 
 
-def backup(selected: Optional[str], config: dict[str, str]) -> None:
+def backup(selected: Optional[str], config: dict[str, Any]) -> None:
     serial = choose_device(selected)
     if not serial:
         return
@@ -334,10 +356,251 @@ def disconnect() -> None:
     show_result(adb(["disconnect", address] if address else ["disconnect"]), "Connexion(s) ADB déconnectée(s).")
 
 
-def configure(config: dict[str, str]) -> None:
+# --------------------------------------------------------------------------
+# Liens automatiques : téléchargement d'APK
+# --------------------------------------------------------------------------
+
+def is_http_url(value: str) -> bool:
+    parsed = urllib.parse.urlparse(value)
+    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+
+
+def http_open(url: str, timeout: int = 30, accept: str = "*/*"):
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+    return urllib.request.urlopen(request, timeout=timeout)
+
+
+def resolve_github(url: str) -> Optional[list[tuple[str, str]]]:
+    """For a GitHub repo/releases page, return [(name, url)] of the latest APK assets.
+
+    Returns None when the URL is not a GitHub page to resolve (e.g. a direct
+    release-asset link), and an empty list when resolving failed.
+    """
+    parsed = urllib.parse.urlparse(url)
+    if parsed.netloc.lower() not in {"github.com", "www.github.com"}:
+        return None
+    parts = [part for part in parsed.path.split("/") if part]
+    if len(parts) < 2:
+        return None
+    if len(parts) >= 4 and parts[2] == "releases" and parts[3] == "download":
+        return None  # lien direct vers un fichier de release
+    if len(parts) >= 3 and parts[2] in {"archive", "raw", "blob"}:
+        return None
+    owner, repo = parts[0], re.sub(r"\.git$", "", parts[1])
+    api = f"https://api.github.com/repos/{owner}/{repo}/releases/latest"
+    try:
+        with http_open(api, accept="application/vnd.github+json") as response:
+            data = json.loads(response.read().decode("utf-8", errors="replace"))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            say(f"Aucune release publiée pour {owner}/{repo}.", "error")
+        elif error.code in {403, 429}:
+            say("Limite de l'API GitHub atteinte, réessayez plus tard.", "error")
+        else:
+            say(f"GitHub a répondu HTTP {error.code}.", "error")
+        return []
+    except (urllib.error.URLError, OSError, json.JSONDecodeError, TimeoutError) as error:
+        say(f"Impossible de contacter GitHub : {error}", "error")
+        return []
+    assets = data.get("assets", []) if isinstance(data, dict) else []
+    found = [
+        (str(asset.get("name", "")), str(asset.get("browser_download_url", "")))
+        for asset in assets
+        if isinstance(asset, dict) and str(asset.get("name", "")).lower().endswith(".apk")
+        and is_http_url(str(asset.get("browser_download_url", "")))
+    ]
+    if not found:
+        say(f"La dernière release de {owner}/{repo} ne contient aucun APK.", "warn")
+    return found
+
+
+def pick_assets(assets: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Let the user choose among several APK assets of one release."""
+    if len(assets) <= 1:
+        return assets
+    print("\nPlusieurs APK disponibles :")
+    for number, (name, _) in enumerate(assets, 1):
+        print(f"  {number}. {name}")
+    while True:
+        answer = input("Numéro (t = tous, Entrée = annuler) : ").strip().lower()
+        if not answer:
+            return []
+        if answer == "t":
+            return assets
+        if answer.isdigit() and 1 <= int(answer) <= len(assets):
+            return [assets[int(answer) - 1]]
+        say("Choix invalide.", "error")
+
+
+def filename_from_response(response, url: str) -> str:
+    header = response.headers.get("Content-Disposition", "") or ""
+    match = re.search(r"filename\*?=(?:UTF-8'')?\"?([^\";]+)\"?", header, re.IGNORECASE)
+    name = urllib.parse.unquote(match.group(1)) if match else ""
+    if not name:
+        name = urllib.parse.unquote(Path(urllib.parse.urlparse(response.geturl() or url).path).name)
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", name).strip(" .")
+    if not name:
+        name = "telechargement"
+    if not Path(name).suffix:
+        name += ".apk"
+    return name
+
+
+def unique_path(folder: Path, name: str) -> Path:
+    target = folder / name
+    counter = 1
+    while target.exists():
+        target = folder / f"{Path(name).stem} ({counter}){Path(name).suffix}"
+        counter += 1
+    return target
+
+
+def download_file(url: str, folder: Path, name: Optional[str] = None) -> Optional[Path]:
+    """Download one URL into folder with a progress display; return the final path."""
+    partial: Optional[Path] = None
+    try:
+        with http_open(url, timeout=30) as response:
+            filename = name or filename_from_response(response, url)
+            target = unique_path(folder, re.sub(r'[\\/:*?"<>|]', "_", filename))
+            partial = target.with_name(target.name + ".part")
+            total = int(response.headers.get("Content-Length") or 0)
+            done = 0
+            print(f"Téléchargement : {target.name}")
+            with partial.open("wb") as file:
+                while True:
+                    chunk = response.read(64 * 1024)
+                    if not chunk:
+                        break
+                    file.write(chunk)
+                    done += len(chunk)
+                    if total:
+                        print(f"\r  {done / 1_048_576:6.1f} / {total / 1_048_576:.1f} Mo ({done * 100 // total} %)", end="", flush=True)
+                    else:
+                        print(f"\r  {done / 1_048_576:6.1f} Mo", end="", flush=True)
+            print()
+        if total and done != total:
+            raise OSError("téléchargement incomplet")
+        if target.suffix.lower() == ".apk":
+            with partial.open("rb") as file:
+                if file.read(2) != b"PK":
+                    partial.unlink(missing_ok=True)
+                    say("Ce lien ne mène pas à un vrai APK (page web ou fichier corrompu).", "error")
+                    return None
+        partial.replace(target)
+        say(f"Enregistré : {target}", "ok")
+        return target
+    except urllib.error.HTTPError as error:
+        say(f"Le serveur a répondu HTTP {error.code}.", "error")
+    except (urllib.error.URLError, OSError, TimeoutError) as error:
+        say(f"Échec du téléchargement : {error}", "error")
+    except KeyboardInterrupt:
+        print()
+        say("Téléchargement annulé.", "warn")
+    if partial is not None:
+        try:
+            partial.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return None
+
+
+def download_urls(urls: list[str], selected: Optional[str], config: dict[str, Any]) -> None:
+    """Resolve, download and optionally install a list of links."""
+    folder = prompt_folder("Dossier de téléchargement", config.get("download_dir", str(Path.cwd() / DEFAULT_DOWNLOAD_DIR)), create=True)
+    if not folder:
+        return
+    config["download_dir"] = str(folder)
+    save_config(config)
+    downloaded: list[Path] = []
+    for url in urls:
+        if not is_http_url(url):
+            say(f"Lien ignoré (http/https attendu) : {url}", "error")
+            continue
+        print(f"\n→ {url}")
+        assets = resolve_github(url)
+        if assets is None:
+            path = download_file(url, folder)
+            if path:
+                downloaded.append(path)
+            continue
+        for name, asset_url in pick_assets(assets):
+            path = download_file(asset_url, folder, name)
+            if path:
+                downloaded.append(path)
+    apks = [path for path in downloaded if path.suffix.lower() == ".apk"]
+    say(f"{len(downloaded)} fichier(s) téléchargé(s).", "ok" if downloaded else "warn")
+    if not apks:
+        return
+    if input("\nInstaller maintenant sur l'appareil ? [O/n] : ").strip().lower() in {"n", "non"}:
+        return
+    serial = choose_device(selected)
+    if serial:
+        failures = install_many(serial, apks)
+        say("Installation terminée." if not failures else f"Terminé avec {failures} échec(s).", "ok" if not failures else "warn")
+
+
+def download_links(selected: Optional[str], config: dict[str, Any]) -> None:
+    print("\nCollez un ou plusieurs liens (séparés par un espace) :")
+    print("  - lien direct vers un .apk")
+    print("  - lien de dépôt GitHub (le dernier APK est trouvé automatiquement)")
+    urls = input("Lien(s) : ").replace(",", " ").split()
+    if urls:
+        download_urls(urls, selected, config)
+
+
+def saved_links(config: dict[str, Any]) -> dict[str, str]:
+    links = config.get("links")
+    return {str(k): str(v) for k, v in links.items()} if isinstance(links, dict) else {}
+
+
+def link_catalog(selected: Optional[str], config: dict[str, Any]) -> None:
+    while True:
+        custom = saved_links(config)
+        catalog = {**DEFAULT_LINKS, **custom}
+        names = list(catalog)
+        print("\nCatalogue de liens APK :")
+        for number, name in enumerate(names, 1):
+            origin = "" if name in custom else " (inclus)"
+            print(f"  {number}. {name}{origin}\n       {catalog[name]}")
+        print("\n  Numéro(s) = télécharger (ex. 1 3)   a = ajouter   s = supprimer   Entrée = retour")
+        answer = input("Choix : ").strip().lower()
+        if not answer:
+            return
+        if answer == "a":
+            name = input("Nom : ").strip()
+            url = input("Lien (direct ou dépôt GitHub) : ").strip()
+            if not name or not is_http_url(url):
+                say("Nom et lien http/https requis.", "error")
+                continue
+            custom[name] = url
+            config["links"] = custom
+            if save_config(config):
+                say(f"« {name} » ajouté.", "ok")
+        elif answer == "s":
+            name = input("Nom exact à supprimer : ").strip()
+            if name in custom:
+                del custom[name]
+                config["links"] = custom
+                if save_config(config):
+                    say(f"« {name} » supprimé.", "ok")
+            elif name in DEFAULT_LINKS:
+                say("Ce lien est inclus dans le script et ne peut pas être supprimé.", "warn")
+            else:
+                say("Nom introuvable.", "error")
+        else:
+            numbers = answer.replace(",", " ").split()
+            if not all(item.isdigit() and 1 <= int(item) <= len(names) for item in numbers):
+                say("Choix invalide.", "error")
+                continue
+            download_urls([catalog[names[int(item) - 1]] for item in numbers], selected, config)
+            return
+
+
+def configure(config: dict[str, Any]) -> None:
     print(f"\nConfiguration : {CONFIG_PATH}")
     print(f"Dossier APK : {config.get('apk_dir', 'non défini')}")
     print(f"Dossier sauvegarde : {config.get('backup_dir', 'non défini')}")
+    print(f"Dossier téléchargements : {config.get('download_dir', 'non défini')}")
     if input("Modifier le dossier APK ? [o/N] : ").strip().lower() in {"o", "oui", "y", "yes"}:
         folder = prompt_folder("Nouveau dossier APK")
         if folder:
@@ -346,6 +609,10 @@ def configure(config: dict[str, str]) -> None:
         raw = input("Nouveau dossier de sauvegarde : ").strip()
         if raw:
             config["backup_dir"] = str(clean_path(raw))
+    if input("Modifier le dossier de téléchargements ? [o/N] : ").strip().lower() in {"o", "oui", "y", "yes"}:
+        raw = input("Nouveau dossier de téléchargements : ").strip()
+        if raw:
+            config["download_dir"] = str(clean_path(raw))
     save_config(config)
     say("Configuration enregistrée.", "ok")
 
@@ -367,6 +634,10 @@ MENU = (
         ("7", "Envoyer un fichier/dossier vers Android (push)"),
         ("8", "Récupérer un fichier/dossier depuis Android (pull)"),
         ("9", "Sauvegarder DCIM, téléchargements ou WhatsApp"),
+    )),
+    ("LIENS AUTOMATIQUES", (
+        ("15", "Télécharger un APK depuis un lien (auto)"),
+        ("16", "Catalogue de liens APK"),
     )),
     ("PREFERENCES", (
         ("13", "Configurer les dossiers mémorisés"),
@@ -425,6 +696,8 @@ def main() -> int:
         "8": lambda: pull_file(selected), "9": lambda: backup(selected, config),
         "10": lambda: disk_usage(selected), "11": restart_adb, "12": disconnect,
         "13": lambda: configure(config),
+        "15": lambda: download_links(selected, config),
+        "16": lambda: link_catalog(selected, config),
     }
     try:
         while True:

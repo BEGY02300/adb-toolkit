@@ -50,6 +50,21 @@ python adb_toolkit.py --help
   d'arguments et sans `shell=True`.
 - Interface, messages et documentation en français.
 
+## Modèle de workflow Git
+
+Le projet suit **GitHub Flow** : `main` reste stable et déployable, et chaque
+changement passe par une branche temporaire puis une pull request.
+
+| Workflow | Principe | Quand l'utiliser |
+|---|---|---|
+| **Linear** | Tout se fait sur `main`. | Projets personnels ou prototypes (1 à 2 développeurs) ; risqué dès qu'une équipe s'agrandit. |
+| **GitHub Flow** | Une branche temporaire par fonctionnalité, PR obligatoire avant fusion dans `main`, puis déploiement. | Choix optimal pour la majorité des projets, équipes de 2 à 15 développeurs, applications web ou SaaS. |
+| **GitFlow** | Branches permanentes `develop`, `release`, `hotfix`. | Projets à cycles de release longs (trimestres) et grandes équipes (+20 développeurs) ; complexité significative. |
+| **Forking** | Chaque contributeur travaille sur son fork. | Projets open source acceptant des contributions externes sans droit d'écriture direct. |
+
+Pour ce dépôt : GitHub Flow pour les mainteneurs, et un fork pour toute
+contribution externe qui n'a pas les droits d'écriture.
+
 ## Branches et commits
 
 - Travaillez sur une branche dédiée : `feat/...`, `fix/...`, `docs/...`,

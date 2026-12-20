@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Site de présentation
+    url: https://adb-toolkit.pages.dev/
+    about: Fonctionnalités, installation et dépannage.
+  - name: Signaler une vulnérabilité (privé)
+    url: https://github.com/BEGY02300/adb-toolkit/security/advisories/new
+    about: Ne publiez pas une faille de sécurité dans une issue publique.
+  - name: Android Platform-Tools
+    url: https://developer.android.com/tools/releases/platform-tools
+    about: Télécharger ADB officiel si la commande est introuvable.

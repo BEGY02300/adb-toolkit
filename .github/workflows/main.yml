@@ -1,14 +1,27 @@
-name: Test du script Python ADB
+name: Vérification Python
 
 on:
   push:
     branches: [ "main" ]
-  workflow_dispatch: # Permet de le lancer manuellement
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-python:
-    name: Vérifier le code Python
-    runs-on: ubuntu-latest # Utilise Linux, c'est plus rapide et gratuit
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: [ "3.9", "3.13" ]
 
     steps:
       - name: Récupérer le code
@@ -17,12 +30,13 @@ jobs:
       - name: Installer Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: ${{ matrix.python-version }}
 
-      - name: Installer les dépendances (Rich)
-        run: |
-          python -m pip install --upgrade pip
-          pip install rich
-
-      - name: Vérifier la syntaxe de adb_toolkit.py
+      - name: Vérifier la syntaxe
         run: python -m py_compile adb_toolkit.py
+
+      - name: Vérifier le démarrage
+        run: python adb_toolkit.py --help
+
+      - name: Tests unitaires
+        run: python -m unittest discover -s tests -v

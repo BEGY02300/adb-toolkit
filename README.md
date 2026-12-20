@@ -3,6 +3,8 @@
 ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-site_en_direct-F38020?logo=cloudflare&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
 ![Dépendances](https://img.shields.io/badge/dépendances-bibliothèque_standard_aucune-2ea44f)
+[![Vérification Python](https://github.com/BEGY02300/adb-toolkit/actions/workflows/main.yml/badge.svg)](https://github.com/BEGY02300/adb-toolkit/actions/workflows/main.yml)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-2ea44f)](LICENSE)
 
 Petit menu interactif en Python pour utiliser Android Debug Bridge (ADB) sans
 retenir toutes ses commandes. Il permet de gérer les appareils connectés en USB
@@ -101,13 +103,44 @@ premier enregistrement.
   l'application en conservant ses données si possible et demande l'octroi des
   permissions d'exécution. N'installez que des APK en lesquels vous avez confiance.
 
+## Tests
+
+La suite utilise `unittest` et ne demande ni téléphone ni ADB :
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
 ## Structure
 
 ```text
 .
 ├── adb_toolkit.py          # le script complet (menu, commandes ADB, configuration)
+├── tests/                  # tests unitaires sans appareil
 └── site/                   # page de présentation, publiée en direct sur Cloudflare Pages
     ├── index.html
     ├── style.css
     └── _headers            # en-têtes de sécurité Cloudflare Pages
 ```
+
+## Contribuer
+
+Les contributions sont bienvenues. Lisez [CONTRIBUTING.md](CONTRIBUTING.md)
+avant d'ouvrir une pull request et utilisez les modèles d'issue du dépôt. En
+participant, vous acceptez le [code de conduite](CODE_OF_CONDUCT.md).
+
+## Sécurité
+
+N'ouvrez pas d'issue publique pour une vulnérabilité : utilisez le
+signalement privé de l'onglet
+[Security](https://github.com/BEGY02300/adb-toolkit/security/advisories/new).
+Voir [SECURITY.md](SECURITY.md) pour les données à ne jamais joindre
+(clés ADB, numéros de série, sauvegardes).
+
+## Licence
+
+Distribué sous licence **MIT**. Voir [LICENSE](LICENSE).
+
+## Auteur
+
+Développé et maintenu par Auguste ([@BEGY02300](https://github.com/BEGY02300)).

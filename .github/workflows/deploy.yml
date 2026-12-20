@@ -38,8 +38,23 @@ jobs:
           fi
 
       - name: Deploy Pages
+        id: deploy
         if: steps.secrets.outputs.available == 'true'
+        continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4 pages deploy site --project-name=adb-toolkit --branch=main
+        run: |
+          for attempt in 1 2; do
+            npx --yes wrangler@4 pages deploy site --project-name=adb-toolkit --branch=main && exit 0
+            echo "Tentative $attempt échouée, nouvel essai dans 15 secondes..."
+            sleep 15
+          done
+          exit 1
+
+      - name: Signaler un déploiement échoué
+        if: steps.deploy.outcome == 'failure'
+        run: |
+          echo "::warning::Le déploiement Cloudflare a échoué. Le site en ligne peut être obsolète : relancez le workflow ou vérifiez les secrets."
+          echo "### Déploiement échoué" >> "$GITHUB_STEP_SUMMARY"
+          echo "Le site en ligne peut être obsolète. Consultez les journaux de l'étape précédente." >> "$GITHUB_STEP_SUMMARY"

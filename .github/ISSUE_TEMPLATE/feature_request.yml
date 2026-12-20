@@ -1,0 +1,46 @@
+name: Demande de fonctionnalité
+description: Proposer une nouvelle fonction ou une amélioration
+title: "[Fonctionnalité]: "
+labels: ["enhancement"]
+body:
+  - type: checkboxes
+    id: verifications
+    attributes:
+      label: Vérifications préalables
+      options:
+        - label: J'ai cherché parmi les issues existantes et aucune ne propose déjà cette idée.
+          required: true
+
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Quel problème cette fonction résoudrait-elle ?
+      placeholder: Quand je fais ..., je dois ..., ce qui est gênant parce que ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solution proposée
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées
+      description: Autres approches, contournements, commandes ADB équivalentes.
+
+  - type: checkboxes
+    id: contraintes
+    attributes:
+      label: Contraintes du projet
+      options:
+        - label: Cette idée peut fonctionner avec la bibliothèque standard Python (aucune dépendance nouvelle).
+        - label: Cette idée ne nécessite pas de root ni de mode fastboot.
+
+  - type: textarea
+    id: contexte
+    attributes:
+      label: Contexte supplémentaire

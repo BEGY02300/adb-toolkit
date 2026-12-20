@@ -1,0 +1,95 @@
+name: Rapport de bug
+description: Signaler un comportement inattendu dans ADB Toolkit
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de décrire le problème.
+        Pour une faille de sécurité, n'ouvrez pas d'issue publique : utilisez
+        l'onglet **Security** du dépôt (voir SECURITY.md).
+
+  - type: checkboxes
+    id: verifications
+    attributes:
+      label: Vérifications préalables
+      options:
+        - label: J'ai cherché parmi les issues existantes et aucune ne décrit déjà ce problème.
+          required: true
+        - label: Je n'inclus aucune clé ADB, adresse IP, numéro de série, donnée personnelle ou sauvegarde dans ce rapport.
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version d'ADB Toolkit
+      description: Résultat de `python adb_toolkit.py --version`.
+      placeholder: "2.2.0"
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Version de Python
+      placeholder: "3.12.4"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: systeme
+    attributes:
+      label: Système d'exploitation
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Autre
+    validations:
+      required: true
+
+  - type: input
+    id: android
+    attributes:
+      label: Appareil et version Android (facultatif)
+      description: Modèle et version Android, sans numéro de série ni adresse IP.
+      placeholder: "Pixel 7 - Android 15"
+
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Lancer `python adb_toolkit.py`
+        2. Choisir ...
+        3. Voir l'erreur
+    validations:
+      required: true
+
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+
+  - type: textarea
+    id: obtenu
+    attributes:
+      label: Résultat obtenu
+      description: Le message d'erreur complet si possible.
+    validations:
+      required: true
+
+  - type: textarea
+    id: journaux
+    attributes:
+      label: Journaux
+      description: Collez le texte, pas une capture. Masquez les identifiants et chemins personnels.
+      render: shell
+
+  - type: textarea
+    id: contexte
+    attributes:
+      label: Contexte supplémentaire

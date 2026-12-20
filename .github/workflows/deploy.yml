@@ -24,22 +24,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Check secrets
+      - name: Vérifier la présence des secrets
+        id: secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Le secret CLOUDFLARE_API_TOKEN est vide ou absent (Settings > Secrets and variables > Actions > Repository secrets)"
-            exit 1
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Secrets Cloudflare absents : déploiement ignoré. Ajoutez CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID dans Settings > Secrets and variables > Actions."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
           fi
-          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Le secret CLOUDFLARE_ACCOUNT_ID est vide ou absent (Settings > Secrets and variables > Actions > Repository secrets)"
-            exit 1
-          fi
-          echo "Secrets presents"
 
       - name: Deploy Pages
+        if: steps.secrets.outputs.available == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

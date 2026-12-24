@@ -2161,6 +2161,121 @@ def download_urls(urls: list[str], selected: Optional[str], config: dict[str, An
 
 
 
+FDROID_CATEGORIES = {
+    "Internet": [
+        ("org.mozilla.fennec_fdroid", "Fennec (Firefox)"),
+        ("org.torproject.torbrowser", "Tor Browser"),
+        ("com.duckduckgo.mobile.android", "DuckDuckGo Browser"),
+        ("de.marmaro.krt.ffupdater", "FFUpdater"),
+        ("org.chromium.chrome", "Chromium"),
+    ],
+    "Messagerie": [
+        ("org.telegram.messenger", "Telegram (FOSS)"),
+        ("org.thoughtcrime.securesms", "Signal"),
+        ("eu.siacs.conversations", "Conversations (XMPP)"),
+        ("im.vector.app", "Element"),
+        ("org.briarproject.briar.android", "Briar"),
+    ],
+    "Multimédia": [
+        ("org.videolan.vlc", "VLC"),
+        ("org.schabi.newpipe", "NewPipe"),
+        ("com.fox2code.mmm", "Fox's Magisk Module Manager"),
+        ("io.github.muntashirakon.Music", "Metro Music"),
+        ("org.jellyfin.mobile", "Jellyfin"),
+    ],
+    "Système / Utilitaires": [
+        ("com.termux", "Termux"),
+        ("com.termux.api", "Termux:API"),
+        ("moe.shizuku.privileged.api", "Shizuku"),
+        ("org.fdroid.fdroid", "F-Droid"),
+        ("com.looker.droidify", "Droid-ify"),
+        ("eu.darken.sdmse", "SD Maid 2/SE"),
+        ("com.machiav3lli.backup", "Neo Backup"),
+        ("net.gsantner.markor", "Markor"),
+    ],
+    "Sécurité / Vie privée": [
+        ("com.beemdevelopment.aegis", "Aegis (2FA)"),
+        ("org.keepassdx", "KeePassDX"),
+        ("com.kunzisoft.keepass.libre", "KeePassDX (Libre)"),
+        ("net.ivpn.client", "IVPN"),
+        ("org.protonvpn.android", "ProtonVPN"),
+    ],
+    "Développement": [
+        ("com.termux", "Termux"),
+        ("com.itsaky.androidide", "AndroidIDE"),
+        ("org.godotengine.editor.v4", "Godot Editor"),
+    ],
+    "Fichiers / Réseau": [
+        ("com.github.catfriend1.syncthingandroid", "Syncthing-Fork"),
+        ("org.nextcloud.client", "Nextcloud"),
+        ("com.owncloud.android", "ownCloud"),
+        ("org.amoradi.syncopoli", "Syncopoli"),
+    ],
+}
+
+def fdroid_download_package(pkg: str, selected: Optional[str], config: dict[str, Any]) -> None:
+    pkg = pkg.strip()
+    if not pkg:
+        return
+    api = f"https://f-droid.org/api/v1/packages/{urllib.parse.quote(pkg)}"
+    say(f"Récupération info F-Droid pour {pkg}...", "info")
+    try:
+        with http_open(api, accept="application/json") as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    except Exception as e:
+        say(f"Impossible de récupérer le package F-Droid: {e}", "error")
+        return
+    suggested = data.get("suggestedVersionCode")
+    packages = data.get("packages", [])
+    chosen = None
+    if suggested:
+        for p in packages:
+            if p.get("versionCode") == suggested:
+                chosen = p
+                break
+    if not chosen and packages:
+        chosen = packages[0]
+    if not chosen:
+        say("Aucune version trouvée.", "error")
+        return
+    vcode = chosen.get("versionCode")
+    vname = chosen.get("versionName", "?")
+    apk_name = f"{pkg}_{vcode}.apk"
+    url = f"https://f-droid.org/repo/{apk_name}"
+    say(f"Version: {vname} (code {vcode})", "ok")
+    download_urls([url], selected, config)
+
+
+def fdroid_browser(selected: Optional[str], config: dict[str, Any]) -> None:
+    while True:
+        print(color("\n=== F-Droid (par catégories) ===", "36"))
+        cats = list(FDROID_CATEGORIES.keys())
+        for i, cat in enumerate(cats, 1):
+            print(f"  {i}. {cat}")
+        print("  S. Rechercher / entrer un nom de package")
+        print("  0. Retour")
+        c = input("Choix : ").strip().lower()
+        if c in {"0", ""}:
+            return
+        if c == "s":
+            pkg = input("Nom du package (ex: org.mozilla.fennec_fdroid) : ").strip()
+            if pkg:
+                fdroid_download_package(pkg, selected, config)
+            continue
+        if c.isdigit() and 1 <= int(c) <= len(cats):
+            cat = cats[int(c)-1]
+            apps = FDROID_CATEGORIES[cat]
+            print(color(f"\n--- {cat} ---", "36"))
+            for i, (pkg, label) in enumerate(apps, 1):
+                print(f"  {i}. {label} ({pkg})")
+            print("  0. Retour")
+            a = input("Choix : ").strip()
+            if a.isdigit() and 1 <= int(a) <= len(apps):
+                fdroid_download_package(apps[int(a)-1][0], selected, config)
+        else:
+            say("Choix invalide.", "error")
+
+
 def download_links(selected: Optional[str], config: dict[str, Any]) -> None:
     print("\nCollez un ou plusieurs liens (séparés par un espace) :")
     print("  - lien direct vers un .apk")
@@ -2604,10 +2719,12 @@ def main() -> int:
                     print(color("\n=== Téléchargements APK ===", "36"))
                     print("  1. Télécharger depuis un lien (auto)")
                     print("  2. Catalogue de liens")
+                    print("  3. F-Droid par catégories")
                     print("  0. Retour")
                     c = input("Choix : ").strip()
                     if c == "1": download_links(selected, config)
                     elif c == "2": link_catalog(selected, config)
+                    elif c == "3": fdroid_browser(selected, config)
                     elif c in {"0",""}: break
             elif choice == "9":
                 while True:

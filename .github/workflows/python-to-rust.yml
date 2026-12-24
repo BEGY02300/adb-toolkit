@@ -1,0 +1,51 @@
+name: Python -> Rust sync/build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "adb_toolkit.py"
+      - "rust/**"
+      - ".github/workflows/python-to-rust.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sync version from Python to Rust
+        run: |
+          python - <<'PY'
+          import re, pathlib
+          py = pathlib.Path('adb_toolkit.py').read_text(encoding='utf-8')
+          m = re.search(r'^VERSION\s*=\s*"([^"]+)"', py, re.M)
+          if not m: raise SystemExit('VERSION not found')
+          ver = m.group(1)
+          cargo = pathlib.Path('rust/Cargo.toml')
+          t = cargo.read_text(encoding='utf-8')
+          t2 = re.sub(r'^version\s*=\s*"[^"]+"', f'version = "{ver}"', t, count=1, flags=re.M)
+          cargo.write_text(t2, encoding='utf-8')
+          main = pathlib.Path('rust/src/main.rs')
+          # keep main.rs version from CARGO_PKG_VERSION; nothing else required
+          print('synced version', ver)
+          PY
+      - name: Check Rust build
+        working-directory: rust
+        run: cargo build --release
+      - name: Commit synced Rust version (if changed)
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add rust/Cargo.toml rust/Cargo.lock || true
+            git commit -m "chore: sync Rust version from Python script" || true
+            git push || true
+          fi

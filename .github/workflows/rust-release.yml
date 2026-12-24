@@ -1,0 +1,92 @@
+name: Build & Release (Rust)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag (ex: v3.0.0)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            os: linux
+            arch: x86_64
+            target: x86_64-unknown-linux-gnu
+            ext: ""
+          - runner: macos-latest
+            os: macos
+            arch: x86_64
+            target: x86_64-apple-darwin
+            ext: ""
+          - runner: macos-latest
+            os: macos
+            arch: aarch64
+            target: aarch64-apple-darwin
+            ext: ""
+          - runner: windows-latest
+            os: windows
+            arch: x86_64
+            target: x86_64-pc-windows-msvc
+            ext: ".exe"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release
+        working-directory: rust
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist
+          BIN="adb-toolkit-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}"
+          if [ "${{ matrix.os }}" = "windows" ]; then
+            cp "rust/target/${{ matrix.target }}/release/adb-toolkit.exe" "dist/${BIN}"
+          else
+            cp "rust/target/${{ matrix.target }}/release/adb-toolkit" "dist/${BIN}"
+            chmod +x "dist/${BIN}"
+          fi
+          cd dist && sha256sum "${BIN}" > "${BIN}.sha256" || shasum -a 256 "${BIN}" > "${BIN}.sha256"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-toolkit-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.version != ''
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: List artifacts
+        run: ls -la dist
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version || github.ref_name }}
+          name: ADB Toolkit ${{ github.event.inputs.version || github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -2,135 +2,195 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ADB Toolkit — Android Debug Bridge sans retenir les commandes</title>
-  <meta name="description" content="ADB Toolkit : menu interactif Python pour gérer un appareil Android via ADB — connexion Wi-Fi, fichiers, APK et sauvegardes. Aucune dépendance.">
-  <meta name="theme-color" content="#071512">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ADB Toolkit - console ADB interactive pour Android</title>
+  <meta name="description" content="ADB Toolkit : script Python interactif pour gérer un appareil Android via ADB. Connexion Wi-Fi/pairing, apps, fichiers, sauvegardes, diagnostic, scrcpy, téléchargements APK. Aucune dépendance.">
+  <meta property="og:title" content="ADB Toolkit">
+  <meta property="og:description" content="Script Python interactif pour gérer un appareil Android via ADB : connexion, apps, fichiers, sauvegardes, diagnostic et plus.">
   <meta property="og:type" content="website">
-  <meta property="og:locale" content="fr_FR">
-  <meta property="og:title" content="ADB Toolkit — Android Debug Bridge sans retenir les commandes">
-  <meta property="og:description" content="Menu interactif Python pour gérer un appareil Android via ADB : Wi-Fi, fichiers, APK et sauvegardes.">
-  <meta property="og:url" content="https://adb-toolkit.pages.dev/">
-  <meta name="twitter:card" content="summary">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23071512'/%3E%3Crect x='14' y='20' width='36' height='6' rx='3' fill='%233ddc84'/%3E%3Crect x='14' y='32' width='26' height='6' rx='3' fill='%23e8f5ee'/%3E%3Crect x='14' y='44' width='31' height='6' rx='3' fill='%233ddc84' opacity='.55'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#071512">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23071512' width='32' height='32' rx='6'/%3E%3Cpath fill='none' stroke='%233ddc84' stroke-width='2.2' stroke-linecap='round' d='M9 11l-3 3 3 3m14-6 3 3-3 3M18 9l-4 14'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <!-- Cloudflare Turnstile (invisible) - remplacer TURNSTILE_SITE_KEY par la clé du dashboard Cloudflare -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
   <header class="top">
     <div class="wrap top-inner">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">&gt;_</span> ADB&nbsp;Toolkit</a>
-      <nav aria-label="Sections">
+      <a class="brand" href="#"><span class="brand-mark">&gt;_</span> adb-toolkit</a>
+      <nav aria-label="Navigation principale">
         <a href="#fonctions">Fonctions</a>
-        <a href="#installation">Installation</a>
-        <a class="nav-code" href="https://github.com/BEGY02300/adb-toolkit">Code sur GitHub</a>
+        <a href="#demarrer">Démarrer</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-code" href="https://github.com/BEGY02300/adb-toolkit">Code source</a>
       </nav>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
+  <main>
+    <section class="hero wrap">
       <div class="hero-copy">
-        <p class="eyebrow">Android Debug Bridge · Python · v2.1.0</p>
-        <h1>ADB sans retenir les commandes.</h1>
-        <p class="lead">Un menu interactif pour gérer ton appareil Android connecté en USB ou en Wi-Fi : appareils, fichiers, APK et sauvegardes, sans taper les longues commandes <code>adb</code> à la main.</p>
+        <p class="eyebrow">Android Debug Bridge · Python · v3.0</p>
+        <h1>Ton téléphone Android, <br>en une commande.</h1>
+        <p class="lead">Un script Python interactif pour piloter ADB sans mémoriser les commandes : connexion Wi-Fi/pairing, applis, fichiers, sauvegardes, écran, diagnostic, réseau et téléchargements APK.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://raw.githubusercontent.com/BEGY02300/adb-toolkit/main/adb_toolkit.py">Télécharger le script</a>
-          <a class="btn" href="https://github.com/BEGY02300/adb-toolkit">Voir le code source</a>
+          <a class="btn btn-primary" href="https://github.com/BEGY02300/adb-toolkit">Voir sur GitHub</a>
+          <a class="btn" href="#demarrer">Démarrer</a>
         </div>
-        <p class="hero-note">Un seul fichier Python, bibliothèque standard uniquement — aucun paquet à installer.</p>
+        <p class="hero-note">Un seul fichier. Aucune dépendance Python externe. Branche de test.</p>
       </div>
 
-      <div class="terminal" role="img" aria-label="Aperçu du menu principal d'ADB Toolkit : groupe Appareil avec connexion Wi-Fi, liste des appareils, shell et informations ; groupe Fichiers et applications avec installation d'APK, envoi et récupération de fichiers.">
-        <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span><code>python adb_toolkit.py</code></div>
-        <div class="terminal-body" aria-hidden="true">
-          <p class="t-group">APPAREIL</p>
-          <p><b> 1</b>  Connecter un appareil Wi-Fi (IP:PORT)</p>
-          <p><b> 2</b>  Lister les appareils ADB</p>
-          <p><b> 3</b>  Ouvrir un shell Android</p>
-          <p><b> 4</b>  Afficher les informations de l'appareil</p>
-          <p class="t-group">FICHIERS ET APPLICATIONS</p>
-          <p><b> 5</b>  Installer un APK</p>
-          <p><b> 6</b>  Installer tous les APK d'un dossier</p>
-          <p><b> 7</b>  Envoyer un fichier/dossier vers Android (push)</p>
-          <p><b> 8</b>  Récupérer un fichier/dossier depuis Android (pull)</p>
-          <p><b> 9</b>  Sauvegarder DCIM, téléchargements ou WhatsApp</p>
-          <p class="t-cursor">Ton choix : <span class="cursor"></span></p>
+      <div class="hero-visual" aria-label="Aperçu du menu ADB Toolkit">
+        <div class="terminal" role="img" aria-label="Menu ADB Toolkit avec catégories connexion, apps, fichiers, écran, diagnostic, système, réseau et téléchargements">
+          <div class="terminal-bar" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <code>adb_toolkit.py</code>
+          </div>
+          <div class="terminal-body" aria-hidden="true">
+            <p>+----------------------------------------------------------+</p>
+            <p>|                   ADB Toolkit v3.0                       |</p>
+            <p>|         Toolkit ADB complet - menu par catégories        |</p>
+            <p>+----------------------------------------------------------+</p>
+            <p class="t-group">CONNEXION / APPS / FICHIERS</p>
+            <p><b> 1</b>  Pairing, Wi-Fi, favoris, mDNS</p>
+            <p><b> 2</b>  Applis, permissions, APK split</p>
+            <p><b> 3</b>  Explorateur, sauvegarde, restore</p>
+            <p class="t-group">ÉCRAN / DIAG / SYSTÈME</p>
+            <p><b> 4</b>  Capture, vidéo, scrcpy, touches</p>
+            <p><b> 5</b>  Batterie, logcat, rapport HTML</p>
+            <p><b> 6</b>  Redmi/MIUI, Termux, profils</p>
+            <p class="t-group">PLUS</p>
+            <p><b> 7</b>  Réseau, contrôle, notifications</p>
+            <p><b> 8</b>  APK GitHub + F-Droid par catégories</p>
+            <p class="t-cursor">Votre choix : <span class="cursor"></span></p>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="block" id="fonctions" aria-labelledby="fonctions-titre">
-      <h2 id="fonctions-titre">Fonctions<span class="dot">.</span></h2>
+    <section id="fonctions" class="block wrap">
+      <h2>Ce que ça fait<span class="dot">.</span></h2>
       <div class="cards">
         <article class="card">
-          <h3>Appareil</h3>
+          <h3>Connexion</h3>
           <ul>
-            <li>Connexion Wi-Fi par adresse <code>IP:PORT</code></li>
-            <li>Liste des appareils USB et Wi-Fi, choix de l'appareil actif</li>
-            <li>Shell Android interactif</li>
-            <li>Modèle, version Android, SDK, correctif de sécurité, espace disque</li>
-            <li>Redémarrage du serveur ADB et déconnexion Wi-Fi</li>
+            <li>Appairage sans fil (<code>adb pair</code>) et passage Wi-Fi via USB (<code>tcpip</code>)</li>
+            <li>Détection mDNS, favoris (nom + IP), reconnexion au dernier appareil</li>
+            <li>Vérification réelle du résultat <code>adb connect</code></li>
           </ul>
         </article>
         <article class="card">
-          <h3>Fichiers et APK</h3>
+          <h3>Applications</h3>
           <ul>
-            <li>Installer un APK seul ou tout un dossier (options <code>-r -g</code>)</li>
-            <li>Envoyer un fichier ou un dossier vers Android (<code>push</code>)</li>
-            <li>Récupérer un fichier ou un dossier (<code>pull</code>)</li>
-            <li>Les commandes sont lancées sans passer par un shell système</li>
+            <li>Lister/rechercher, désinstaller, forcer l'arrêt, vider données/cache</li>
+            <li>Désactiver/réactiver le bloatware, extraire un APK, gérer les permissions</li>
+            <li>Installer APK / dossiers / split (<code>.apks .xapk .apkm</code>) avec confirmation <code>-g</code></li>
           </ul>
         </article>
         <article class="card">
-          <h3>Sauvegardes et préférences</h3>
+          <h3>Fichiers &amp; sauvegardes</h3>
           <ul>
-            <li>Copie de <code>DCIM</code>, <code>Download</code> ou <code>WhatsApp</code> vers l'ordinateur</li>
-            <li>Dossiers utilisés mémorisés entre les lancements</li>
-            <li>Configuration rangée hors du dossier du script (<code>%APPDATA%\ADBToolkit</code> sous Windows)</li>
+            <li>Explorateur Android, push/pull avec progression</li>
+            <li>Sauvegarde datée/incrémentale (DCIM, Download, WhatsApp, dossier perso)</li>
+            <li>Restauration vers le téléphone, recherche de gros fichiers</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Écran &amp; diagnostic</h3>
+          <ul>
+            <li>Capture écran, enregistrement vidéo, miroir <code>scrcpy</code>, texte/touches</li>
+            <li>Batterie, RAM/CPU, logcat export, bugreport, infos réseau</li>
+            <li>Rapport santé HTML avec historique local</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Système &amp; Redmi</h3>
+          <ul>
+            <li>Reboot (normal/recovery/bootloader), DPI/résolution/animations</li>
+            <li>Mode sombre, veille, profils jeu/nuit/démo</li>
+            <li>Aides MIUI/HyperOS, Shizuku, Termux/Termux:API</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Téléchargements APK</h3>
+          <ul>
+            <li>Lien direct ou repo GitHub (dernière release)</li>
+            <li>Navigateur F-Droid par catégories + package</li>
+            <li>SHA-256, choix ABI/version/prérelease, catalogue local</li>
+          </ul>
+        </article>
+      </div>
+
+      <h3 class="sub">Correctifs inclus</h3>
+      <div class="cards">
+        <article class="card">
+          <h3>Fiabilité</h3>
+          <ul>
+            <li>Chemin WhatsApp récent : <code>/sdcard/Android/media/com.whatsapp/WhatsApp/</code></li>
+            <li>Pas de <code>-g</code> imposé : confirmation avant d'accorder les permissions</li>
+            <li>Ctrl+C revient au menu (ne ferme plus tout le script)</li>
           </ul>
         </article>
       </div>
     </section>
 
-    <section class="block" id="installation" aria-labelledby="installation-titre">
-      <h2 id="installation-titre">Installation<span class="dot">.</span></h2>
+    <section id="demarrer" class="block wrap">
+      <h2>Démarrer<span class="dot">.</span></h2>
       <div class="steps">
-        <div>
-          <h3>Prérequis</h3>
+        <div class="step">
+          <h3>1. Prérequis</h3>
           <ul>
-            <li>Python 3.9 ou plus récent</li>
-            <li><a href="https://developer.android.com/tools/releases/platform-tools">Android SDK Platform-Tools</a>, avec <code>adb</code> dans le <code>PATH</code></li>
-            <li>Débogage USB activé sur le téléphone et appareil autorisé</li>
+            <li><b>Python 3.9+</b> (bibliothèque standard uniquement)</li>
+            <li><b>Android Platform Tools</b> : la commande <code>adb</code> doit être dans le PATH</li>
+            <li>Sur le téléphone : <b>débogage USB / sans fil</b> activé et autorisé</li>
           </ul>
         </div>
-        <div>
-          <h3>Démarrage</h3>
+        <div class="step">
+          <h3>2. Lancer</h3>
           <pre><code>git clone https://github.com/BEGY02300/adb-toolkit.git
 cd adb-toolkit
 python adb_toolkit.py</code></pre>
-          <p>Sous Windows, <code>py adb_toolkit.py</code> fonctionne aussi si <code>python</code> n'est pas reconnu. Options : <code>--help</code>, <code>--version</code> et <code>--no-clear</code> pour ne pas effacer le terminal entre les affichages.</p>
+          <p>Sous Windows, <code>py adb_toolkit.py</code> fonctionne aussi. Exemples CLI : <code>--screenshot</code>, <code>--backup whatsapp</code>, <code>--info</code>, <code>--list-devices</code>, <code>--sim</code>.</p>
         </div>
       </div>
-
-      <h3 class="sub">Dépannage express</h3>
-      <details>
-        <summary>« ADB est introuvable »</summary>
-        <p>Installe les Platform-Tools, ajoute leur dossier au <code>PATH</code>, puis ferme et rouvre le terminal.</p>
-      </details>
-      <details>
-        <summary>Aucun appareil autorisé</summary>
-        <p>Branche le câble ou vérifie le Wi-Fi, active le débogage USB et accepte la demande affichée sur le téléphone.</p>
-      </details>
-      <details>
-        <summary>Connexion Wi-Fi refusée</summary>
-        <p>Le téléphone et l'ordinateur doivent pouvoir se joindre sur le réseau, et le débogage sans fil doit être configuré pour la version d'Android concernée.</p>
-      </details>
+      <p class="hero-note">Cette page décrit la branche de test (v3.0). La prod reste sur <code>main</code> sur main.</p>
     </section>
 
-    <footer class="footer">
-      <span>ADB Toolkit · v2.1.0 · Python, bibliothèque standard uniquement</span>
-      <span><a href="https://github.com/BEGY02300/adb-toolkit">Code sur GitHub</a></span>
-    </footer>
+    <section id="faq" class="block wrap">
+      <h2>Questions fréquentes<span class="dot">.</span></h2>
+      <details>
+        <summary>Il faut installer quelque chose avec pip ?</summary>
+        <p>Non. Le script n'utilise que la bibliothèque standard Python.</p>
+      </details>
+      <details>
+        <summary>Ça marche en Wi-Fi ?</summary>
+        <p>Oui. Le menu propose le pairing, le passage en Wi-Fi via USB (<code>tcpip</code>), la détection mDNS, des favoris et la reconnexion au dernier appareil. Le téléphone et le PC doivent être sur le même réseau (ou joignables, ex. Tailscale).</p>
+      </details>
+      <details>
+        <summary>Où vont les préférences et journaux ?</summary>
+        <p>Dans <code>%APPDATA%\ADBToolkit\</code> sous Windows (ou <code>~/.config/ADBToolkit/</code> sous Linux). Le dépôt reste propre.</p>
+      </details>
+      <details>
+        <summary>C'est officiel ?</summary>
+        <p>Non. C'est un petit projet personnel, pas un produit officiel Google/Android. Licence MIT.</p>
+      </details>
+    </section>
   </main>
+
+  <footer class="wrap footer">
+    <span>ADB Toolkit · v3.0 · Python, bibliothèque standard uniquement</span>
+    <a href="https://github.com/BEGY02300/adb-toolkit">github.com/BEGY02300/adb-toolkit</a>
+  </footer>
+
+  <!-- Conteneur Turnstile invisible (préparé, ne bloque pas la page) -->
+  <div id="cf-turnstile" data-sitekey="0x4AAAAAAABBBBBBBBBBBBBB" data-size="invisible" data-callback="onTurnstileOk" style="display:none"></div>
+  <script>
+    window.onTurnstileOk = function(token){ window.__turnstileToken = token; };
+    window.addEventListener('load', function(){
+      if (window.turnstile && document.getElementById('cf-turnstile')) {
+        try { window.turnstile.render('#cf-turnstile', { sitekey: document.getElementById('cf-turnstile').dataset.sitekey, size: 'invisible', callback: window.onTurnstileOk }); } catch(e) {}
+      }
+    });
+  </script>
 </body>
 </html>

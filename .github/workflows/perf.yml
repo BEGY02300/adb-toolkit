@@ -56,17 +56,21 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
-          import time, statistics, importlib.util, sys
-          times=[]
+          import time, statistics, sys, types
+          src = open('adb_toolkit.py', 'r', encoding='utf-8').read()
+          code = compile(src, 'adb_toolkit.py', 'exec')
+          times = []
           for i in range(5):
-              spec = importlib.util.spec_from_file_location('adb_toolkit', 'adb_toolkit.py')
-              mod = importlib.util.module_from_spec(spec)
-              # don't execute main; just measure load/compile by exec of source
-              src = open('adb_toolkit.py','r',encoding='utf-8').read()
-              code = compile(src, 'adb_toolkit.py', 'exec')
-              t0=time.perf_counter()
-              exec(code, {'__name__':'__perf__','__file__':'adb_toolkit.py'})
-              times.append((time.perf_counter()-t0)*1000)
+              mod_name = f'adb_toolkit_perf_{i}'
+              mod = types.ModuleType(mod_name)
+              mod.__dict__['__name__'] = mod_name
+              mod.__dict__['__file__'] = 'adb_toolkit.py'
+              mod.__dict__['__package__'] = None
+              sys.modules[mod_name] = mod
+              t0 = time.perf_counter()
+              exec(code, mod.__dict__)
+              times.append((time.perf_counter() - t0) * 1000)
+              sys.modules.pop(mod_name, None)
           print(f"exec_min_ms={min(times):.2f}")
           print(f"exec_median_ms={statistics.median(times):.2f}")
           print(f"exec_max_ms={max(times):.2f}")

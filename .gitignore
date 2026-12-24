@@ -3,3 +3,8 @@ __pycache__/
 ETAT.md
 MEMOIRE.md
 .wrangler/
+
+rust/target/
+*.py.bak
+__pycache__/
+

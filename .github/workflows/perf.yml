@@ -1,0 +1,73 @@
+name: Perf tests
+
+on:
+  push:
+    branches: [main, feature-heavy-upgrade]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-perf:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Syntax check
+        run: python -m py_compile adb_toolkit.py
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Startup / CLI perf
+        shell: bash
+        run: |
+          python - <<'PY'
+          import subprocess, sys, time, statistics, os
+          cmd = [sys.executable, 'adb_toolkit.py', '--help']
+          times = []
+          for i in range(10):
+              t0 = time.perf_counter()
+              r = subprocess.run(cmd, capture_output=True, text=True)
+              dt = (time.perf_counter() - t0) * 1000
+              times.append(dt)
+              if r.returncode != 0:
+                  print(r.stdout)
+                  print(r.stderr)
+                  sys.exit(1)
+          print(f"runs={len(times)}")
+          print(f"min_ms={min(times):.2f}")
+          print(f"median_ms={statistics.median(times):.2f}")
+          print(f"max_ms={max(times):.2f}")
+          print(f"mean_ms={statistics.mean(times):.2f}")
+          # basic budget
+          if statistics.median(times) > 2000:
+              print('PERF REGRESSION: median startup > 2000ms')
+              sys.exit(2)
+          PY
+      - name: Import/parse perf
+        shell: bash
+        run: |
+          python - <<'PY'
+          import time, statistics, importlib.util, sys
+          times=[]
+          for i in range(5):
+              spec = importlib.util.spec_from_file_location('adb_toolkit', 'adb_toolkit.py')
+              mod = importlib.util.module_from_spec(spec)
+              # don't execute main; just measure load/compile by exec of source
+              src = open('adb_toolkit.py','r',encoding='utf-8').read()
+              code = compile(src, 'adb_toolkit.py', 'exec')
+              t0=time.perf_counter()
+              exec(code, {'__name__':'__perf__','__file__':'adb_toolkit.py'})
+              times.append((time.perf_counter()-t0)*1000)
+          print(f"exec_min_ms={min(times):.2f}")
+          print(f"exec_median_ms={statistics.median(times):.2f}")
+          print(f"exec_max_ms={max(times):.2f}")
+          PY

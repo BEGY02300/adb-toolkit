@@ -2618,11 +2618,37 @@ def print_banner(selected: Optional[str], config: dict[str, Any]) -> None:
     print(border)
 
 
+def self_update_script() -> int:
+    url = "https://raw.githubusercontent.com/BEGY02300/adb-toolkit/main/adb_toolkit.py"
+    print("Téléchargement de la dernière version depuis GitHub...")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = resp.read()
+        text = data.decode("utf-8")
+        if "ADB Toolkit" not in text or "def main" not in text:
+            print("Contenu téléchargé invalide.")
+            return 1
+        target = Path(__file__).resolve()
+        backup = target.with_suffix('.py.bak')
+        if target.exists():
+            shutil.copy2(target, backup)
+        target.write_text(text, encoding="utf-8")
+        print(f"Mise à jour installée: {target}")
+        print(f"Sauvegarde: {backup}")
+        return 0
+    except Exception as e:
+        print(f"Erreur mise à jour: {e}")
+        return 1
+
+
 def main() -> int:
     global SIMULATE, NO_COLOR
     _enable_vt()
     args = parse_args()
     config = load_config()
+    if getattr(args, 'self_update', False):
+        return self_update_script()
     NO_COLOR = bool(config.get("no_color")) or args.no_color
     SIMULATE = bool(config.get("simulate")) or args.sim
 
@@ -2767,6 +2793,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--list-devices", action="store_true", help="lister appareils et quitter")
     p.add_argument("--serial", help="serial/IP de l'appareil cible")
     p.add_argument("apk", nargs="?", help="APK Ã  installer (drag-and-drop) ou URL")
+    p.add_argument("--self-update", action="store_true", help="mettre à jour le script depuis GitHub")
     return p.parse_args()
 
 

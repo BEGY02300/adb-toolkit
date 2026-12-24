@@ -11,6 +11,8 @@
   <meta name="theme-color" content="#071512">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23071512' width='32' height='32' rx='6'/%3E%3Cpath fill='none' stroke='%233ddc84' stroke-width='2.2' stroke-linecap='round' d='M9 11l-3 3 3 3m14-6 3 3-3 3M18 9l-4 14'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <!-- Cloudflare Turnstile (invisible) - remplacer TURNSTILE_SITE_KEY par la clé du dashboard Cloudflare -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
   <header class="top">
@@ -28,7 +30,7 @@
   <main>
     <section class="hero wrap">
       <div class="hero-copy">
-        <p class="eyebrow">Android Debug Bridge · Python · v3.0 (test)</p>
+        <p class="eyebrow">Android Debug Bridge · Python · v3.0</p>
         <h1>Ton téléphone Android, <br>en une commande.</h1>
         <p class="lead">Un script Python interactif pour piloter ADB sans mémoriser les commandes : connexion Wi-Fi/pairing, applis, fichiers, sauvegardes, écran, diagnostic, réseau et téléchargements APK.</p>
         <div class="hero-actions">
@@ -151,7 +153,7 @@ python adb_toolkit.py</code></pre>
           <p>Sous Windows, <code>py adb_toolkit.py</code> fonctionne aussi. Exemples CLI : <code>--screenshot</code>, <code>--backup whatsapp</code>, <code>--info</code>, <code>--list-devices</code>, <code>--sim</code>.</p>
         </div>
       </div>
-      <p class="hero-note">Cette page décrit la branche de test (v3.0). La prod reste sur <code>main</code> tant que tu n'as pas validé.</p>
+      <p class="hero-note">Cette page décrit la branche de test (v3.0). La prod reste sur <code>main</code> sur main.</p>
     </section>
 
     <section id="faq" class="block wrap">
@@ -176,8 +178,19 @@ python adb_toolkit.py</code></pre>
   </main>
 
   <footer class="wrap footer">
-    <span>ADB Toolkit · v3.0 (test) · Python, bibliothèque standard uniquement</span>
+    <span>ADB Toolkit · v3.0 · Python, bibliothèque standard uniquement</span>
     <a href="https://github.com/BEGY02300/adb-toolkit">github.com/BEGY02300/adb-toolkit</a>
   </footer>
+
+  <!-- Conteneur Turnstile invisible (préparé, ne bloque pas la page) -->
+  <div id="cf-turnstile" data-sitekey="0x4AAAAAAABBBBBBBBBBBBBB" data-size="invisible" data-callback="onTurnstileOk" style="display:none"></div>
+  <script>
+    window.onTurnstileOk = function(token){ window.__turnstileToken = token; };
+    window.addEventListener('load', function(){
+      if (window.turnstile && document.getElementById('cf-turnstile')) {
+        try { window.turnstile.render('#cf-turnstile', { sitekey: document.getElementById('cf-turnstile').dataset.sitekey, size: 'invisible', callback: window.onTurnstileOk }); } catch(e) {}
+      }
+    });
+  </script>
 </body>
 </html>

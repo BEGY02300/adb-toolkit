@@ -16,7 +16,7 @@ jobs:
     if: github.ref_name != 'main'
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Verify non-production branch
         run: |
